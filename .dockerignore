@@ -1,0 +1,32 @@
+# No se copian a la imagen
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+!.env.example
+env
+Dockerfile
+docker-compose.yml
+README.md
+vendor/
+_ci3_legacy/
+db/
+tests/
+build/
+phpunit.dist.xml
+.phpunit.result.cache
+.idea/
+.vscode/
+
+# Contenido generado en writable/ (se conservan solo los index.html)
+writable/cache/*
+!writable/cache/index.html
+writable/logs/*
+!writable/logs/index.html
+writable/session/*
+!writable/session/index.html
+writable/uploads/*
+!writable/uploads/index.html
+writable/debugbar/*
+!writable/debugbar/index.html

@@ -1,0 +1,72 @@
+# Obras Públicas — despliegue con Docker
+#
+#   1. cp .env.docker.example .env.docker   (y editar contraseñas / clave)
+#   2. docker compose up -d --build
+#   3. http://localhost:8080   (admin / admin)
+#
+# phpMyAdmin opcional:  docker compose --profile tools up -d   -> http://localhost:8081
+
+name: obras_publicas
+
+services:
+  app:
+    build: .
+    image: obras_publicas-app:latest
+    container_name: obras_app
+    restart: unless-stopped
+    env_file: .env.docker
+    environment:
+      database_default_hostname: db
+      database_default_port: 3306
+      MYSQL_ROOT_PASSWORD: ""        # la app no necesita la clave de root
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - app_logs:/var/www/html/writable/logs
+      - app_session:/var/www/html/writable/session
+      - app_uploads:/var/www/html/writable/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    container_name: obras_db
+    restart: unless-stopped
+    env_file: .env.docker
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      # El código heredado de CI3 usa GROUP BY no estricto
+      - --sql-mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+    volumes:
+      - db_data:/var/lib/mysql
+      # Solo se ejecutan la primera vez (volumen db_data vacío), en orden alfabético
+      - ./db/appidea.sql:/docker-entrypoint-initdb.d/01-appidea.sql:ro
+      - ./docker/mysql/02-crear-usuario.sh:/docker-entrypoint-initdb.d/02-crear-usuario.sh:ro
+    ports:
+      - "127.0.0.1:${DB_PORT:-3307}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: obras_phpmyadmin
+    profiles: ["tools"]
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+    ports:
+      - "127.0.0.1:${PMA_PORT:-8081}:80"
+    depends_on:
+      - db
+
+volumes:
+  db_data:
+  app_logs:
+  app_session:
+  app_uploads:

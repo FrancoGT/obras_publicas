@@ -1,0 +1,17 @@
+/* Ajustes propios sobre ALUI layout-e */
+#layout-e .brand-icon .fa {
+    line-height: 1;
+}
+
+#layout-e .main {
+    min-width: 0;
+}
+
+#layout-e .table td,
+#layout-e .table th {
+    vertical-align: middle;
+}
+
+#layout-e .dataTables_wrapper .dataTables_filter input {
+    margin-left: .5rem;
+}

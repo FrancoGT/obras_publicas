@@ -1,0 +1,28 @@
+# Dependencias
+/vendor/
+
+# Entorno (contiene credenciales)
+.env
+
+# Archivos generados en tiempo de ejecución
+/writable/cache/*
+!/writable/cache/index.html
+/writable/logs/*
+!/writable/logs/index.html
+/writable/session/*
+!/writable/session/index.html
+/writable/uploads/*
+!/writable/uploads/index.html
+/writable/debugbar/*
+!/writable/debugbar/index.html
+
+# Tests / IDE / SO
+/build/
+.phpunit.result.cache
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Variables de Docker (contienen credenciales)
+.env.docker

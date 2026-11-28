@@ -1,0 +1,11 @@
+# Solo se usa si el DocumentRoot apunta a la raíz del proyecto
+# (p. ej. XAMPP: http://localhost/obras_publicas/).
+# En producción lo recomendado es apuntar el DocumentRoot a /public.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Deny from all
+</IfModule>
