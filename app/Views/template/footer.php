@@ -1,12 +1,9 @@
-            </div>
-        </div>
+    </main>
 
-        <div class="body-footer d-flex">
-            <div class="container-fluid">
-                <div class="py-3 text-muted small border-top">© <?= date('Y') ?> Obras Públicas</div>
-            </div>
-        </div>
-    </div>
+    <footer class="footer">
+        <span>© <?= date('Y') ?> <strong>Obras Públicas</strong></span>
+        <span>Desarrollado por Gonzalo Segundo Cutire</span>
+    </footer>
 </div>
 <?= $modal ?? '' ?>
 </body>

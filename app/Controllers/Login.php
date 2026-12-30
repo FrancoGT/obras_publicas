@@ -20,12 +20,12 @@ class Login extends BaseController
         }
 
         $rules = [
-            'username' => ['label' => 'Usuario', 'rules' => 'required'],
+            'correo'   => ['label' => 'Correo', 'rules' => 'required|valid_email'],
             'password' => ['label' => 'Contraseña', 'rules' => 'required'],
         ];
         $messages = [
-            'username' => ['required' => 'Usuario debe ser ingresado!!!'],
-            'password' => ['required' => 'Contraseña debe ser ingresada!!!'],
+            'correo'   => ['required' => 'Ingrese su correo.', 'valid_email' => 'Ingrese un correo válido.'],
+            'password' => ['required' => 'Ingrese su contraseña.'],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -33,23 +33,26 @@ class Login extends BaseController
         }
 
         $usuario = $admin->checkLogin(
-            (string) $this->request->getPost('username'),
+            (string) $this->request->getPost('correo'),
             (string) $this->request->getPost('password')
         );
 
         if ($usuario === null) {
             return view('login/vista_login', [
-                'error' => '<div class="alert alert-danger" style="margin-top: 3px">
-                    <div class="header"><b>ERROR</b> Usuario y/o contraseña incorrectos o el Usuario esta Inactivo!!!!</div></div>',
+                'error' => '<div class="alert alert-danger">Correo o contraseña incorrectos, o cuenta inactiva o bloqueada temporalmente.</div>',
             ]);
         }
 
         $session = session();
         $session->regenerate();
         $session->set([
-            'user_id'           => $usuario->id_user,
-            'user_name'         => $usuario->username,
-            'nombres_apellidos' => $usuario->nombres_apellidos,
+            'user_id'           => (int) $usuario->id,
+            'user_name'         => $usuario->correo,
+            'nombres_apellidos' => trim($usuario->nombres . ' ' . $usuario->apellidos),
+            'entidad_id'        => $usuario->entidad_id,
+            'entidad_nombre'    => $usuario->entidad_nombre,
+            'roles'             => $usuario->roles,
+            'acceso_anterior'   => $usuario->ultimo_acceso, // UTC, null si es el primer ingreso
             'current_id'        => -1,
         ]);
 

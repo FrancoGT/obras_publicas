@@ -1,6 +1,6 @@
 # Obras Públicas — CodeIgniter 4 en Docker
 
-Sistema de gestión de obras (pagos semanales a trabajadores, tareo y clientes),
+Sistema de gestión de obras públicas (por ahora: login, bienvenida, usuarios y roles),
 migrado de **CodeIgniter 3** a **CodeIgniter 4.7.6**. El despliegue se hace con
 **Docker Compose**: un contenedor con PHP 8.4 + Apache para la aplicación y otro con
 MySQL 8.4 que importa la base de datos automáticamente.
@@ -9,7 +9,7 @@ MySQL 8.4 que importa la base de datos automáticamente.
                  ┌──────────────────────────────┐        ┌──────────────────────────┐
  navegador ───►  │  app  (obras_app)            │ ─────► │  db  (obras_db)          │
  :8080           │  PHP 8.4 + Apache            │  3306  │  MySQL 8.4               │
-                 │  DocumentRoot = public/      │        │  BD appidea              │
+                 │  DocumentRoot = public/      │        │  BD sigop_arequipa       │
                  └──────────────────────────────┘        └──────────────────────────┘
                    volúmenes: app_logs,                     volumen: db_data
                    app_session, app_uploads
@@ -71,19 +71,20 @@ docker compose up -d --wait
 ```
 
 `--wait` hace que el comando no termine hasta que `db` y `app` estén *healthy*. La
-primera vez tarda 30–60 s porque MySQL importa `db/appidea.sql` y crea `obras_user`.
+primera vez tarda 30–60 s porque MySQL importa `db/obras_publicas.sql` y crea `obras_user`.
 
-Abrir **http://localhost:8080** — usuario de prueba: **admin / admin**.
+Abrir **http://localhost:8080** — el correo y la clave de desarrollo están al final de
+`db/obras_publicas.sql`. Cambiar esa clave antes de usarlo en un servidor real.
 
 ### Comprobar que todo funciona
 
 ```powershell
 docker compose ps                                                   # (1)
-docker compose exec app php spark db:table tbl_users --limit-rows 1 # (2)
+docker compose exec app php spark db:table usuarios --limit-rows 1 # (2)
 ```
 
 1. Deben aparecer **`obras_app`** y **`obras_db`**, ambos `Up ... (healthy)`.
-2. Debe mostrar la fila del usuario `admin`. Si muestra `Unable to connect to the
+2. Debe mostrar la fila del usuario administrador. Si muestra `Unable to connect to the
    database`, ir a **§7 Solución de problemas**.
 
 ---
@@ -137,10 +138,10 @@ docker compose exec app php spark logs:clear
 
 ```powershell
 # Como root (pide MYSQL_ROOT_PASSWORD)
-docker compose exec db mysql -uroot -p appidea
+docker compose exec db mysql -uroot -p sigop_arequipa
 
 # Con el mismo usuario y contraseña que usa la app
-docker compose exec db sh -c 'mysql -h127.0.0.1 -u"$database_default_username" -p"$database_default_password" appidea'
+docker compose exec db sh -c 'mysql -h127.0.0.1 -u"$database_default_username" -p"$database_default_password" sigop_arequipa'
 ```
 
 Desde el equipo anfitrión (HeidiSQL, DBeaver, Workbench): host `127.0.0.1`,
@@ -177,8 +178,8 @@ docker/
     `writable/uploads`. Fija `database_default_hostname=db` y el puerto `3306`, y
     espera a que `db` esté *healthy* antes de arrancar.
   - `db`: MySQL 8.4. **Solo cuando el volumen `db_data` está vacío** ejecuta
-    `01-appidea.sql` (estructura y datos) y `02-crear-usuario.sh` (usuario de la app con
-    `SELECT, INSERT, UPDATE, DELETE` sobre `appidea`). Puerto expuesto solo en
+    `01-obras_publicas.sql` (estructura y datos) y `02-crear-usuario.sh` (usuario de la app con
+    `SELECT, INSERT, UPDATE, DELETE` sobre `sigop_arequipa`). Puerto expuesto solo en
     `127.0.0.1:3307`.
   - `phpmyadmin`: opcional, perfil `tools`.
 - El archivo `.env` (sin Docker) **no se copia a la imagen** (`.dockerignore`); en Docker
@@ -198,7 +199,7 @@ Formato `CLAVE=valor`, **sin espacios alrededor del `=` y sin comillas**.
 | `CI_ENVIRONMENT` | `development` | `development` muestra el error detallado en el navegador. Usar `production` en un servidor real |
 | `app_baseURL` | `http://localhost:8080/` | URL pública; **debe terminar en `/`** y coincidir con el puerto/dominio |
 | `encryption_key` | `hex2bin:3303a3…` | Clave de cifrado (§1, paso 4) |
-| `database_default_database` | `appidea` | Nombre de la BD (la crea el volcado SQL; no cambiar) |
+| `database_default_database` | `sigop_arequipa` | Nombre de la BD (la crea el volcado SQL; no cambiar) |
 | `database_default_username` | `obras_user` | Usuario de la app (lo crea `02-crear-usuario.sh`) |
 | `database_default_password` | `…` | Contraseña de ese usuario |
 | `MYSQL_ROOT_PASSWORD` | `…` | Contraseña de root de MySQL (no se pasa a la app) |
@@ -232,19 +233,19 @@ Si se cambia el puerto o el dominio, actualizar también `app_baseURL` en `.env.
 ## 5. Respaldo y restauración de la base de datos
 
 ```powershell
-# Respaldo (genera backup_appidea.sql en la carpeta actual)
-docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" appidea' > backup_appidea.sql
+# Respaldo (genera backup_sigop.sql en la carpeta actual)
+docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" sigop_arequipa' > backup_sigop.sql
 
 # Restauración (PowerShell no tiene la redirección "<")
-Get-Content backup_appidea.sql -Raw | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" appidea'
+Get-Content backup_sigop.sql -Raw | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" sigop_arequipa'
 
 # Restauración en Linux/macOS
-docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" appidea' < backup_appidea.sql
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" sigop_arequipa' < backup_sigop.sql
 ```
 
 > En Windows PowerShell 5.1, `>` guarda el archivo en UTF-16. Si el respaldo se va a
 > usar fuera de PowerShell, generarlo así:
-> `docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" appidea' | Out-File -Encoding utf8 backup_appidea.sql`
+> `docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" sigop_arequipa' | Out-File -Encoding utf8 backup_sigop.sql`
 
 ---
 
@@ -268,7 +269,7 @@ después de la primera instalación:
 ```powershell
 docker compose up -d --force-recreate --wait          # los contenedores leen el .env.docker nuevo
 docker compose exec db bash /docker-entrypoint-initdb.d/02-crear-usuario.sh
-docker compose exec app php spark db:table tbl_users --limit-rows 1   # verificar
+docker compose exec app php spark db:table usuarios --limit-rows 1   # verificar
 ```
 
 El script crea el usuario si no existe y, si existe, le pone la contraseña de
@@ -280,7 +281,7 @@ El script crea el usuario si no existe y, si existe, le pone la contraseña de
 ### Reinstalar la base de datos desde cero
 
 Borra **todos** los datos (BD, logs, sesiones y uploads) y vuelve a importar
-`db/appidea.sql` con las credenciales actuales de `.env.docker`:
+`db/obras_publicas.sql` con las credenciales actuales de `.env.docker`:
 
 ```powershell
 docker compose down -v --remove-orphans
@@ -307,12 +308,12 @@ docker compose exec app getent hosts db
 #    Esperado: una IP seguida de "db" (p. ej. 172.19.0.2  db). Si no imprime nada -> causa A
 
 # 3. ¿Qué credenciales recibe la app?
-docker compose exec app php spark db:table tbl_users --limit-rows 1
-#    La primera tabla muestra hostname=db, database=appidea, username=obras_user.
+docker compose exec app php spark db:table usuarios --limit-rows 1
+#    La primera tabla muestra hostname=db, database=sigop_arequipa, username=obras_user.
 #    Si hostname no es "db" -> causa C. Si sale "Access denied" -> causa B
 
 # 4. ¿Esas credenciales funcionan directamente en MySQL?
-docker compose exec db sh -c 'mysql -h127.0.0.1 -u"$database_default_username" -p"$database_default_password" -e "select 1" appidea'
+docker compose exec db sh -c 'mysql -h127.0.0.1 -u"$database_default_username" -p"$database_default_password" -e "select 1" sigop_arequipa'
 #    Si sale "Access denied" -> causa B
 
 # 5. Ver el error exacto que registró la app
@@ -378,7 +379,7 @@ docker compose exec app sh -c "tail -n 30 writable/logs/log-*.log"
 6. Respaldos diarios (§5) con `cron`:
 
    ```cron
-   0 2 * * * cd /opt/obras_publicas && docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" appidea' > /opt/backups/appidea_$(date +\%F).sql
+   0 2 * * * cd /opt/obras_publicas && docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" sigop_arequipa' > /opt/backups/sigop_$(date +\%F).sql
    ```
 
 ---
@@ -390,125 +391,59 @@ app/            Controladores, modelos, vistas, filtros y configuración
 public/         ÚNICA carpeta pública (index.php, .htaccess, assets/, dist/)
 system/         Núcleo de CodeIgniter 4 (no modificar)
 writable/       Cache, logs, sesiones, uploads (volúmenes en Docker)
-db/             Volcados SQL (appidea.sql = BD principal, se importa al crear el contenedor db;
-                obras_publicas.sql = esquema antiguo, NO lo usa la aplicación)
+db/             obras_publicas.sql = esquema SIGOP + datos iniciales (se importa al crear el contenedor db)
 docker/         Configuración de Apache, PHP y MySQL para los contenedores
 _ci3_legacy/    Código original en CodeIgniter 3 (solo respaldo; no se copia a la imagen)
 ```
 
-## 10. Esquema de la base de datos (`appidea`)
+## 10. Esquema de la base de datos (`sigop_arequipa`)
 
-Esquema **real** que usa la aplicación, obtenido de `information_schema` de la BD creada
-por `db/appidea.sql` en MySQL 8.4 (21 tablas, todas InnoDB). Las PK son `INT AUTO_INCREMENT`
-(el `INT(150)` del volcado es solo ancho de visualización y MySQL 8 lo ignora).
+Definido en `db/obras_publicas.sql` (22 tablas y la vista `v_contratos_resumen`).
 
-> `db/obras_publicas.sql` es un esquema anterior e **incompatible**: tiene `tbl_clientes`
-> y una `tbl_persona` con `documento`, `direccion`, `telefono`, `email`, `gender` y `edad`.
-> Ninguna de esas tablas/columnas existe en `appidea`; no importar ese archivo.
+> Ese script **borra y recrea** la base: no ejecutarlo a mano sobre datos que se quieran conservar.
 
-### Diagrama de relaciones
+| Grupo | Tablas |
+|---|---|
+| Organización | `entidades`, `unidades_ejecutoras`, `areas` |
+| Usuarios y permisos | `usuarios`, `usuarios_entidad`, `asignaciones_area`, `roles`, `permisos`, `roles_permisos`, `usuarios_roles` |
+| Proyectos y obras | `proyectos`, `obras`, `obra_responsables`, `avances_obra` |
+| Contratos | `proveedores`, `contratos`, `contrato_participantes`, `modificaciones`, `valorizaciones`, `cartas_fianza` |
+| Documentos y auditoría | `documentos`, `auditoria` |
 
-```mermaid
-erDiagram
-    tbl_persona ||--o{ tbl_users : "id_persona"
-    tbl_persona ||--o{ tbl_trabajador : "id_persona"
-    tbl_area_cargo |o--o{ tbl_trabajador : "id_area_cargo"
-    tbl_trabajador ||--o{ tbl_cuenta : "id_trabajador"
-    tbl_proyecto_construccion ||--o{ tbl_proyecto_construccion_trabajador : ""
-    tbl_trabajador ||--o{ tbl_proyecto_construccion_trabajador : ""
-    tbl_proyecto_construccion ||--o{ tbl_sueldo_semanal : ""
-    tbl_trabajador ||--o{ tbl_sueldo_semanal : ""
-    tbl_control_horas ||--o{ tbl_control_horas_trabajador : ""
-    tbl_trabajador ||--o{ tbl_control_horas_trabajador : ""
-    tbl_proyecto_construccion ||--o{ tbl_control_horas_trabajador : ""
-    tbl_proyecto_construccion ||--o{ tbl_detalle_adelanto_semanal : ""
-    tbl_adelanto_semanal ||--o{ tbl_detalle_adelanto_semanal : ""
-    tbl_deposito ||--o{ tbl_detalle_deposito : ""
-    tbl_trabajador ||--o{ tbl_detalle_deposito : ""
-    tbl_proyecto_construccion ||--o{ tbl_detalle_deposito : ""
-    tbl_proyecto_construccion ||--o{ tbl_detalle_proyecto_obra : ""
-    tbl_obra ||--o{ tbl_detalle_proyecto_obra : ""
-    tbl_obra ||--o{ tbl_material_obra_costo : ""
-    tbl_material ||--o{ tbl_material_obra_costo : ""
-    tbl_costo ||--o{ tbl_material_obra_costo : ""
-    tbl_costo_adicional ||--o{ tbl_material_obra_costo : ""
-```
+Las fechas y horas se guardan en UTC (MySQL arranca con `--default-time-zone=+00:00`).
 
-### Personas, usuarios y trabajadores
+**Login:** por `correo`, con hash bcrypt/Argon2id. Exige usuario activo y al menos una entidad
+activa. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos.
 
-| Tabla | Columnas | Notas |
-|---|---|---|
-| `tbl_persona` | `id_persona` PK · `nombres` varchar(100) · `apellidos` varchar(100) NULL | Solo nombre y apellidos |
-| `tbl_users` | `id_user` PK · `id_persona` FK→persona · `username` varchar(150) · `password` varchar(150) · `tipo` tinyint(1) · `estado_usuario` tinyint(1) | `password` en MD5. El login exige `estado_usuario = 1` |
-| `tbl_area_cargo` | `id_area_cargo` PK · `cod_area_cargo` varchar(100) NULL · `area` varchar(100) · `cargo` varchar(100) NULL · `estado_area_cargo` tinyint(1) | Ej.: Obra / Obrero |
-| `tbl_trabajador` | `id_trabajador` PK · `cod_trabajador` varchar(100) NULL **UNIQUE** · `id_persona` FK→persona · `id_area_cargo` FK→area_cargo NULL · `estado_trabajador` tinyint(1) | `1` = activo |
-| `tbl_cuenta` | `id_cuenta` PK · `id_trabajador` FK→trabajador · `email` varchar(50) NULL · `cod_metamask` varchar(50) NULL | Cuenta de pago (Ethereum) del trabajador |
+**Usuarios y roles:** los gestiona solo el primer usuario creado (id más bajo). La regla está en
+`es_gestor()` (`app/Helpers/app_helper.php`); para abrirla a otros, cambiarla por el permiso
+`usuarios.gestionar`. Los cambios quedan en `auditoria`.
 
-### Proyecto y personal asignado
-
-| Tabla | Columnas | Notas |
-|---|---|---|
-| `tbl_proyecto_construccion` | `id_proyecto_construccion` PK · `nombre_proyecto` varchar(45) · `fecha_inicio` date · `fecha_fin` date NULL · `estado_proyecto` tinyint(1) | El proyecto activo se elige con `obras.idProyectoConstruccion` |
-| `tbl_proyecto_construccion_trabajador` | `id_proyecto_construccion_trabajador` PK · `id_proyecto_construccion` FK · `id_trabajador` FK | Asignación de personal a un proyecto (módulo `/cliente`) |
-| `tbl_sueldo_semanal` | `id_sueldo_semanal` PK · `id_proyecto_construccion` FK · `id_trabajador` FK · `monto_sueldo_semanal` decimal(10,2) = 0.00 | Sueldo semanal del trabajador en el proyecto |
-| `tbl_control_horas` | `id_control_horas` PK · `fecha_control_horas` date | Un registro por día de tareo |
-| `tbl_control_horas_trabajador` | `id_control_horas_trabajador` PK · `id_trabajador` FK · `id_control_horas` FK · `id_proyecto_construccion` FK · `horas` decimal(10,2) = 0.00 | Horas trabajadas por día (tareo lun–sáb) |
-| `tbl_adelanto_semanal` | `id_adelanto_semanal` PK · `monto_adelanto_semanal` decimal(10,2) = 0.00 · `fecha_adelanto_semanal` date | |
-| `tbl_detalle_adelanto_semanal` | `id_detalle_adelanto_semanal` PK · `id_proyecto_construccion` FK · `id_adelanto_semanal` FK | Adelantos del proyecto (no por trabajador) |
-| `tbl_deposito` | `id_deposito` PK · `amount` varchar(100) · `divisa` varchar(100) NULL · `medio_pago` varchar(100) NULL | `amount` es texto, no numérico |
-| `tbl_detalle_deposito` | `id_detalle_deposito` PK · `id_deposito` FK · `id_trabajador` FK · `id_proyecto_construccion` FK · `estado_deposito` tinyint(1) | Pagos realizados a cada trabajador |
-| `tbl_tasa` | `id_tasa` PK · `soles_dolares` varchar(100) · `dolares_ethereum` varchar(100) | La app usa en su lugar `Config\Obras` (`ventaDolar`, `ventaEthereum`) |
-
-### Obras, materiales y costos
-
-| Tabla | Columnas | Notas |
-|---|---|---|
-| `tbl_obra` | `id_obra` PK · `tipo` tinyint(1) · `estado_obra` tinyint(1) | `tipo`: 1 = casco gris, 2 = casco rojo / acabados |
-| `tbl_detalle_proyecto_obra` | `id_detalle_proyecto_obra` PK · `id_proyecto_construccion` FK · `id_obra` FK | Obras de cada proyecto |
-| `tbl_material` | `id_material` PK · `nombre_material` varchar(45) · `unidad` varchar(45) · `estado_material` tinyint(1) | |
-| `tbl_costo` | `id_costo` PK · `precio_unitario` decimal(10,2) · `cantidad` decimal(10,2) · `estado_costo` tinyint(1) | |
-| `tbl_costo_adicional` | `id_costo_adicional` PK · `precio` decimal(10,2) · `estado_costo_adicional` tinyint(1) | |
-| `tbl_material_obra_costo` | `id_material_obra` PK · `id_obra` FK · `id_material` FK · `id_costo` FK · `fecha_costo` date · `estado_material_obra_costo` tinyint(1) · `id_costo_adicional` FK | Materiales usados en cada obra y su costo |
-
-Todas las columnas son `NOT NULL` salvo las marcadas `NULL`. Las FK no tienen
-`ON DELETE`/`ON UPDATE` (comportamiento `RESTRICT`).
-
-### Datos de ejemplo que carga `appidea.sql`
-
-| Tabla | Filas | | Tabla | Filas |
-|---|---|---|---|---|
-| `tbl_persona` | 501 | | `tbl_control_horas` | 6 (una semana) |
-| `tbl_trabajador` | 500 | | `tbl_control_horas_trabajador` | 3000 |
-| `tbl_proyecto_construccion_trabajador` | 500 | | `tbl_material` | 76 |
-| `tbl_sueldo_semanal` | 500 | | `tbl_material_obra_costo` | 147 |
-| `tbl_users` | 2 | | `tbl_area_cargo` | 2 |
-| `tbl_proyecto_construccion` | 1 | | `tbl_cuenta` | 1 |
-
-`tbl_deposito` y `tbl_detalle_deposito` empiezan vacías.
-
-Para revisar el esquema en un contenedor en marcha:
-
-```bash
-docker compose exec app php spark db:table --show
-docker compose exec app php spark db:table tbl_trabajador --metadata
-```
+**Edición de registros:** los formularios son modales (`public/assets/orange/js/modales.js`) y el
+navegador nunca recibe el id: se envía un identificador cifrado con `encryption_key`
+(`cifrar_registro()` / `descifrar_registro()`), por lo que esa clave es obligatoria.
 
 ## 11. Rutas
 
 | Método | URL | Controlador | Notas |
 |---|---|---|---|
-| GET | `/` , `/pagos` | `Pagos::index` | Página por defecto |
-| GET | `/pagos/ajax_list` | `Pagos::ajaxList` | JSON para DataTables |
-| POST | `/pagos/actualizar_control_semanal` | `Pagos::actualizarControlSemanal` | Actualiza horas lun–sáb |
+| GET | `/` | — | Redirige a `/dashboard` |
 | GET/POST | `/login` | `Login::index` | |
 | GET | `/logout` | `Logout::index` | |
-| GET | `/dashboard` | `Dashboard::index` | Protegida con filtro `auth` |
-| GET | `/cliente` | `Cliente::index` | Asignación de personal del proyecto activo |
-| GET | `/cliente/get_clientes` | `Cliente::getClientes` | JSON para DataTables: trabajadores asignados (código, nombres, apellidos, área, cargo, email, estado) |
+| GET | `/dashboard` | `Dashboard::index` | Página de bienvenida, protegida con filtro `auth` |
+| GET | `/usuarios` | `Usuarios::index` | Solo el primer usuario creado (filtro `gestor`) |
+| POST | `/usuarios/guardar` | `Usuarios::guardar` | Crear o editar desde el modal (AJAX) |
+| GET | `/roles` | `Roles::index` | Solo el primer usuario creado |
+| POST | `/roles/guardar` | `Roles::guardar` | Crear o editar desde el modal (AJAX) |
+
+`Pagos` y `Cliente` están **deshabilitados** (sin rutas ni enlaces): su código sigue en `app/`,
+pero consulta las tablas `tbl_*` del esquema anterior.
 
 ---
 
 ## 12. Notas de la migración CI3 → CI4
+
+> Histórico: describe la app con el esquema anterior (`appidea`, tablas `tbl_*`), ya reemplazado (§10).
 
 - **Estructura**: `application/` → `app/`; `assets/` y `dist/` → `public/`. El código CI3
   original queda en `_ci3_legacy/`.
@@ -541,21 +476,18 @@ docker compose exec app php spark db:table tbl_trabajador --metadata
 
 - Las vistas llaman a `tareo/actualizar_tareo`, `tareo/eliminar_tareo`, `pagos/ajax_edit`,
   `producto`, `kardex` y `operacion`, que no tienen controlador (tampoco existían en CI3).
-- Las contraseñas se guardan en **MD5**. Se recomienda migrar a `password_hash()` /
-  `password_verify()`.
-- La protección CSRF está desactivada (igual que en CI3). Para activarla, descomentar
-  `'csrf'` en `$globals` de `app/Config/Filters.php` y enviar el token en los formularios/AJAX.
+- La protección CSRF está activa: todo formulario POST debe incluir `csrf_field()`.
 
 ---
 
 ## Anexo: ejecución sin Docker (solo desarrollo)
 
-Requiere PHP 8.4 (`intl`, `mbstring`, `mysqli`), Composer 2 y MySQL 5.7+/MariaDB 10.3+.
+Requiere PHP 8.4 (`intl`, `mbstring`, `mysqli`), Composer 2 y MySQL 8.0.16+.
 
 ```bash
 composer install
 cp .env.example .env                 # editar baseURL y credenciales de BD
 php spark key:generate
-mysql -u root -p < db/appidea.sql
+mysql -u root -p < db/obras_publicas.sql
 php spark serve                      # http://localhost:8080
 ```

@@ -1,32 +1,38 @@
 <?php
+// [ruta, etiqueta, icono de Lucide, activo]
 $enlaces = [
-    ['dashboard', 'Página principal', 'fa-dashboard', in_array($seccion, ['dashboard', 'dashboard/index'], true)],
-    ['cliente', 'Asignación de personal', 'fa-users', $seccion === 'cliente'],
-    ['pagos', 'Pagos pendientes', 'fa-money', in_array($seccion, ['', 'pagos'], true)],
+    ['dashboard', 'Página principal', 'layout-dashboard', in_array($seccion, ['dashboard', 'dashboard/index'], true)],
 ];
+if (es_gestor()) {
+    $enlaces[] = ['usuarios', 'Usuarios', 'users', str_starts_with($seccion, 'usuarios')];
+    $enlaces[] = ['roles', 'Roles', 'shield-check', str_starts_with($seccion, 'roles')];
+}
 ?>
-<!-- Barra lateral -->
-<div id="admin-sidebar" class="sidebar px-3 py-2 py-md-3">
-    <nav class="d-flex flex-column h-100" aria-label="Navegación administrativa">
-        <ul class="menu-list flex-grow-1">
-            <li class="divider py-2 text-uppercase"><small>Menú</small></li>
-            <?php foreach ($enlaces as [$ruta, $etiqueta, $icono, $activo]): ?>
-                <li>
-                    <a class="m-link<?= $activo ? ' active' : '' ?>" href="<?= site_url($ruta) ?>"<?= $activo ? ' aria-current="page"' : '' ?>>
-                        <i class="fa <?= $icono ?>" aria-hidden="true"></i><span><?= esc($etiqueta) ?></span>
-                    </a>
-                </li>
-            <?php endforeach ?>
-            <li class="divider mt-4 py-2 border-top text-uppercase"><small>Cuenta</small></li>
-            <?php if (session('user_id') !== null): ?>
-                <li><a class="m-link" href="<?= site_url('logout') ?>"><i class="fa fa-sign-out" aria-hidden="true"></i><span>Cerrar sesión</span></a></li>
-            <?php else: ?>
-                <li><a class="m-link" href="<?= site_url('login') ?>"><i class="fa fa-sign-in" aria-hidden="true"></i><span>Iniciar sesión</span></a></li>
-            <?php endif ?>
-        </ul>
+<div class="backdrop" id="backdrop"></div>
 
-        <button type="button" class="btn btn-link sidebar-mini-btn text-light d-none d-lg-block" aria-label="Contraer menú">
-            <span><i class="fa fa-arrow-left"></i></span>
-        </button>
+<aside class="sidebar" id="sidebar" aria-label="Barra lateral principal">
+    <a class="brand" href="<?= site_url('dashboard') ?>">
+        <span class="logo-mark"><i data-lucide="building-2"></i></span>
+        <span class="brand-text"><strong>Obras Públicas</strong><span>Panel de control</span></span>
+    </a>
+
+    <nav class="sidebar-nav" aria-label="Navegación administrativa">
+        <p class="nav-label">Menú principal</p>
+        <?php foreach ($enlaces as [$ruta, $etiqueta, $icono, $activo]): ?>
+            <a class="nav-link<?= $activo ? ' active' : '' ?>" href="<?= site_url($ruta) ?>" data-tooltip="<?= esc($etiqueta, 'attr') ?>"<?= $activo ? ' aria-current="page"' : '' ?>>
+                <i data-lucide="<?= $icono ?>"></i><span class="nav-text"><?= esc($etiqueta) ?></span>
+            </a>
+        <?php endforeach ?>
+        <hr class="nav-sep">
+        <p class="nav-label">Cuenta</p>
+        <a class="nav-link" href="<?= site_url('logout') ?>" data-tooltip="Cerrar sesión">
+            <i data-lucide="log-out"></i><span class="nav-text">Cerrar sesión</span>
+        </a>
     </nav>
-</div>
+
+    <div class="sidebar-footer">
+        <button type="button" class="collapse-btn" id="collapseBtn" aria-label="Contraer o expandir la barra lateral">
+            <i data-lucide="chevrons-left"></i><span class="collapse-text">Contraer menú</span>
+        </button>
+    </div>
+</aside>
