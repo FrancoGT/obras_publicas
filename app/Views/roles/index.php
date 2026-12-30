@@ -10,7 +10,7 @@
             <tbody>
             <?php foreach ($listaRoles as $r): ?>
                 <?php
-                $delRol   = $r['permisos_codigos'] === null ? [] : explode(',', $r['permisos_codigos']);
+                $delRol   = json_decode($r['permisos_codigos'] ?? '[]', true, 512, JSON_THROW_ON_ERROR);
                 $registro = [
                     'registro'   => cifrar_registro('roles', $r['codigo']),
                     'nombre'     => $r['nombre'],

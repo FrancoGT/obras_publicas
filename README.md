@@ -1,6 +1,6 @@
 # Obras Públicas — CodeIgniter 4 en Docker
 
-Sistema de gestión de obras públicas (por ahora: login, bienvenida, usuarios y roles),
+Sistema de gestión de obras públicas (por ahora: login, bienvenida, usuarios, roles y permisos),
 migrado de **CodeIgniter 3** a **CodeIgniter 4.7.6**. El despliegue se hace con
 **Docker Compose**: un contenedor con PHP 8.4 + Apache para la aplicación y otro con
 MySQL 8.4 que importa la base de datos automáticamente.
@@ -415,9 +415,13 @@ Las fechas y horas se guardan en UTC (MySQL arranca con `--default-time-zone=+00
 **Login:** por `correo`, con hash bcrypt/Argon2id. Exige usuario activo y al menos una entidad
 activa. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos.
 
-**Usuarios y roles:** los gestiona solo el primer usuario creado (id más bajo). La regla está en
+**Usuarios, roles y permisos:** los gestiona solo el primer usuario creado (id más bajo). La regla está en
 `es_gestor()` (`app/Helpers/app_helper.php`); para abrirla a otros, cambiarla por el permiso
 `usuarios.gestionar`. Los cambios quedan en `auditoria`.
+
+**Permisos:** el módulo administra el catálogo (tabla `permisos`); se otorgan desde Roles. Un permiso
+nuevo se asigna solo a Administrador y no tiene efecto hasta que el código lo compruebe. El código
+del permiso no se puede cambiar después de crearlo.
 
 **Edición de registros:** los formularios son modales (`public/assets/orange/js/modales.js`) y el
 navegador nunca recibe el id: se envía un identificador cifrado con `encryption_key`
@@ -435,6 +439,8 @@ navegador nunca recibe el id: se envía un identificador cifrado con `encryption
 | POST | `/usuarios/guardar` | `Usuarios::guardar` | Crear o editar desde el modal (AJAX) |
 | GET | `/roles` | `Roles::index` | Solo el primer usuario creado |
 | POST | `/roles/guardar` | `Roles::guardar` | Crear o editar desde el modal (AJAX) |
+| GET | `/permisos` | `Permisos::index` | Solo el primer usuario creado |
+| POST | `/permisos/guardar` | `Permisos::guardar` | Crear o editar desde el modal (AJAX) |
 
 `Pagos` y `Cliente` están **deshabilitados** (sin rutas ni enlaces): su código sigue en `app/`,
 pero consulta las tablas `tbl_*` del esquema anterior.

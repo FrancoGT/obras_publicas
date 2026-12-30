@@ -19,7 +19,7 @@ class RolModel extends Model
     {
         $usuarios = $this->db->table('usuarios_roles')->select('COUNT(*)', false)
             ->where('rol_codigo = r.codigo', null, false)->where('entidad_id', $idEntidad);
-        $permisos = $this->db->table('roles_permisos')->select("GROUP_CONCAT(permiso_codigo)", false)
+        $permisos = $this->db->table('roles_permisos')->select('JSON_ARRAYAGG(permiso_codigo)', false) // GROUP_CONCAT se trunca a 1024 bytes
             ->where('rol_codigo = r.codigo', null, false);
 
         return $this->db->table('roles r')
