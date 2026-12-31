@@ -6,6 +6,7 @@ $enlaces = [
 if (es_gestor()) {
     $enlaces[] = ['usuarios', 'Usuarios', 'users', str_starts_with($seccion, 'usuarios')];
     $enlaces[] = ['roles', 'Roles', 'shield-check', str_starts_with($seccion, 'roles')];
+    $enlaces[] = ['modulos', 'Módulos', 'boxes', str_starts_with($seccion, 'modulos')];
     $enlaces[] = ['permisos', 'Permisos', 'key-round', str_starts_with($seccion, 'permisos')];
 }
 ?>

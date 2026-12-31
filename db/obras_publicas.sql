@@ -93,6 +93,17 @@ CREATE TABLE roles (
   activo BOOLEAN NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB;
 
+-- Cada operación del módulo es un atributo (columna) y coincide con la acción de sus permisos
+CREATE TABLE modulos (
+  codigo VARCHAR(40) PRIMARY KEY COMMENT 'Prefijo de sus permisos: modulo.accion',
+  nombre VARCHAR(100) NOT NULL,
+  ver BOOLEAN NOT NULL DEFAULT FALSE,
+  registrar BOOLEAN NOT NULL DEFAULT FALSE,
+  editar BOOLEAN NOT NULL DEFAULT FALSE,
+  aprobar BOOLEAN NOT NULL DEFAULT FALSE,
+  gestionar BOOLEAN NOT NULL DEFAULT FALSE
+) ENGINE=InnoDB;
+
 CREATE TABLE permisos (
   codigo VARCHAR(60) PRIMARY KEY,
   descripcion VARCHAR(200) NOT NULL
@@ -359,6 +370,14 @@ INSERT INTO areas (id, entidad_id, area_padre_id, codigo, nombre) VALUES
 INSERT INTO roles (codigo, nombre) VALUES
 ('ADMINISTRADOR', 'Administrador'), ('GESTOR_OBRAS', 'Gestor de obras'),
 ('SUPERVISOR', 'Supervisor o inspector'), ('CONSULTA', 'Solo consulta');
+
+INSERT INTO modulos (codigo, nombre, ver, registrar, editar, aprobar, gestionar) VALUES
+('usuarios', 'Usuarios y roles', 0, 0, 0, 0, 1),
+('obras', 'Obras', 1, 0, 1, 0, 0),
+('contratos', 'Contratos', 0, 0, 1, 0, 0),
+('avances', 'Avances de obra', 0, 1, 0, 0, 0),
+('valorizaciones', 'Valorizaciones', 0, 1, 0, 1, 0),
+('auditoria', 'Auditoría', 1, 0, 0, 0, 0);
 
 INSERT INTO permisos (codigo, descripcion) VALUES
 ('usuarios.gestionar', 'Crear y modificar usuarios y roles'),

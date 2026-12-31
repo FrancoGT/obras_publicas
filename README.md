@@ -1,6 +1,6 @@
 # Obras Públicas — CodeIgniter 4 en Docker
 
-Sistema de gestión de obras públicas (por ahora: login, bienvenida, usuarios, roles y permisos),
+Sistema de gestión de obras públicas (por ahora: login, bienvenida, usuarios, roles, módulos y permisos),
 migrado de **CodeIgniter 3** a **CodeIgniter 4.7.6**. El despliegue se hace con
 **Docker Compose**: un contenedor con PHP 8.4 + Apache para la aplicación y otro con
 MySQL 8.4 que importa la base de datos automáticamente.
@@ -261,6 +261,13 @@ docker compose exec app php spark cache:clear
 
 Los datos de MySQL y los volúmenes de `writable/` no se tocan.
 
+Si la versión trae cambios de esquema, aplicar una sola vez cada archivo nuevo de `db/actualizaciones/`:
+
+```powershell
+docker compose cp db/actualizaciones/001_modulos.sql db:/tmp/001_modulos.sql
+docker compose exec db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < /tmp/001_modulos.sql'
+```
+
 ### Sincronizar credenciales sin borrar datos
 
 Si se cambió `database_default_username` o `database_default_password` en `.env.docker`
@@ -398,14 +405,14 @@ _ci3_legacy/    Código original en CodeIgniter 3 (solo respaldo; no se copia a 
 
 ## 10. Esquema de la base de datos (`sigop_arequipa`)
 
-Definido en `db/obras_publicas.sql` (22 tablas y la vista `v_contratos_resumen`).
+Definido en `db/obras_publicas.sql` (23 tablas y la vista `v_contratos_resumen`).
 
 > Ese script **borra y recrea** la base: no ejecutarlo a mano sobre datos que se quieran conservar.
 
 | Grupo | Tablas |
 |---|---|
 | Organización | `entidades`, `unidades_ejecutoras`, `areas` |
-| Usuarios y permisos | `usuarios`, `usuarios_entidad`, `asignaciones_area`, `roles`, `permisos`, `roles_permisos`, `usuarios_roles` |
+| Usuarios y permisos | `usuarios`, `usuarios_entidad`, `asignaciones_area`, `roles`, `modulos`, `permisos`, `roles_permisos`, `usuarios_roles` |
 | Proyectos y obras | `proyectos`, `obras`, `obra_responsables`, `avances_obra` |
 | Contratos | `proveedores`, `contratos`, `contrato_participantes`, `modificaciones`, `valorizaciones`, `cartas_fianza` |
 | Documentos y auditoría | `documentos`, `auditoria` |
@@ -415,9 +422,14 @@ Las fechas y horas se guardan en UTC (MySQL arranca con `--default-time-zone=+00
 **Login:** por `correo`, con hash bcrypt/Argon2id. Exige usuario activo y al menos una entidad
 activa. Tras 5 intentos fallidos la cuenta se bloquea 15 minutos.
 
-**Usuarios, roles y permisos:** los gestiona solo el primer usuario creado (id más bajo). La regla está en
+**Usuarios, roles, módulos y permisos:** los gestiona solo el primer usuario creado (id más bajo). La regla está en
 `es_gestor()` (`app/Helpers/app_helper.php`); para abrirla a otros, cambiarla por el permiso
 `usuarios.gestionar`. Los cambios quedan en `auditoria`.
+
+**Módulos:** catálogo de las partes del sistema (tabla `modulos`). Cada operación (`ver`, `registrar`,
+`editar`, `aprobar`, `gestionar`) es una columna booleana. Es informativo: marcar una operación no crea
+el permiso `modulo.accion` ni lo otorga. Para agregar una operación nueva, crear la columna y añadirla
+a `ModuloModel::OPERACIONES`.
 
 **Permisos:** el módulo administra el catálogo (tabla `permisos`); se otorgan desde Roles. Un permiso
 nuevo se asigna solo a Administrador y no tiene efecto hasta que el código lo compruebe. El código
@@ -439,6 +451,8 @@ navegador nunca recibe el id: se envía un identificador cifrado con `encryption
 | POST | `/usuarios/guardar` | `Usuarios::guardar` | Crear o editar desde el modal (AJAX) |
 | GET | `/roles` | `Roles::index` | Solo el primer usuario creado |
 | POST | `/roles/guardar` | `Roles::guardar` | Crear o editar desde el modal (AJAX) |
+| GET | `/modulos` | `Modulos::index` | Solo el primer usuario creado |
+| POST | `/modulos/guardar` | `Modulos::guardar` | Crear o editar desde el modal (AJAX) |
 | GET | `/permisos` | `Permisos::index` | Solo el primer usuario creado |
 | POST | `/permisos/guardar` | `Permisos::guardar` | Crear o editar desde el modal (AJAX) |
 
